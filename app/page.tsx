@@ -7,7 +7,7 @@
  * npm i framer-motion gsap @gsap/react lucide-react
  */
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -24,6 +24,10 @@ import {
   MapPin,
   Calendar,
 } from "lucide-react";
+import Link from "next/link";
+import Image from "next/image";
+import MMMark from "./OrnamentStar";
+import GlitchHeading from "./GlitchedHeading";
 
 if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
@@ -31,21 +35,70 @@ if (typeof window !== "undefined") {
 
 type CraftKey = "tattoo" | "pmu";
 
-function BrandLogo() {
+// NOTE: "#o-studio" and "Mistrzowie" have no dedicated sections in this
+// markup yet — I pointed them at the closest existing sections (hero /
+// portfolio) rather than inventing content. Add real sections + ids
+// when that copy exists, then repoint these.
+const NAV_ITEMS: { label: string; href: string }[] = [
+  { label: "O studio", href: "#hero" },
+  { label: "Portfolio", href: "#portfolio" },
+  { label: "Ceny", href: "#cennik" },
+  { label: "Usługi", href: "#proces" },
+  { label: "Opinie", href: "#opinie" },
+  { label: "Kontakty", href: "#kontakty" },
+  { label: "FAQ", href: "FAQ" },
+];
+
+function OrnamentStar({ className = "" }: { className?: string }) {
+  const [scrolled, setScrolled] = useState(false);
   return (
-    <a href="#" className="flex items-center gap-3 group">
-      <div className="w-8 h-8 bg-black text-[#F5F4F0] flex items-center justify-center font-mono font-bold text-xs uppercase border border-black">
-        MM
-      </div>
-      <div className="flex flex-col">
-        <span className="font-serif font-bold text-base tracking-tighter uppercase text-[#18181B]">
-          M.M.ART
-        </span>
-        <span className="font-mono text-[8px] text-[#18181B]/60 tracking-widest uppercase">
-          Studio Plewiska
-        </span>
-      </div>
-    </a>
+    <svg
+      viewBox="0 0 100 100"
+      className={className}
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <g stroke="currentColor" strokeLinecap="round">
+        <line x1="50" y1="50" x2="50" y2="4" strokeWidth="3.5" />
+        <line x1="50" y1="50" x2="50" y2="96" strokeWidth="3.5" />
+        <line x1="50" y1="50" x2="4" y2="50" strokeWidth="3.5" />
+        <line x1="50" y1="50" x2="96" y2="50" strokeWidth="3.5" />
+        <line x1="50" y1="50" x2="76" y2="24" strokeWidth="2" />
+        <line x1="50" y1="50" x2="24" y2="24" strokeWidth="2" />
+        <line x1="50" y1="50" x2="76" y2="76" strokeWidth="2" />
+        <line x1="50" y1="50" x2="24" y2="76" strokeWidth="2" />
+        <line x1="50" y1="50" x2="50" y2="16" strokeWidth="1" opacity="0.5" />
+        <line x1="50" y1="50" x2="88" y2="50" strokeWidth="1" opacity="0.5" />
+      </g>
+      <circle cx="50" cy="50" r="3.5" fill="currentColor" />
+    </svg>
+  );
+}
+
+function Reveal({
+  children,
+  className,
+  delay = 0,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  const prefersReducedMotion = useReducedMotion();
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.2 }}
+      transition={{
+        duration: prefersReducedMotion ? 0 : 0.5,
+        delay: prefersReducedMotion ? 0 : delay,
+        ease: "easeOut",
+      }}
+      className={className}
+    >
+      {children}
+    </motion.div>
   );
 }
 
@@ -237,7 +290,6 @@ function BeforeAfterTile({ before, after }: { before: string; after: string }) {
     </div>
   );
 }
-
 export default function MMArtLanding() {
   const [activeCraft, setActiveCraft] = useState<CraftKey>("tattoo");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -246,6 +298,40 @@ export default function MMArtLanding() {
   const prefersReducedMotion = useReducedMotion();
 
   const bentoRef = useRef<HTMLDivElement>(null);
+
+  const heroReveal = {
+    hidden: {},
+    visible: {
+      transition: {
+        staggerChildren: prefersReducedMotion ? 0 : 0.12,
+        delayChildren: 0.3,
+      },
+    },
+  };
+  const heroItem = {
+    hidden: { opacity: 0, y: 20 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: {
+        duration: prefersReducedMotion ? 0 : 0.6,
+        ease: "easeOut" as const,
+      },
+    },
+  };
+  const navReveal = {
+    hidden: {},
+    visible: {
+      transition: {
+        staggerChildren: prefersReducedMotion ? 0 : 0.06,
+        delayChildren: 0.2,
+      },
+    },
+  };
+  const navItem = {
+    hidden: { opacity: 0, y: -8 },
+    visible: { opacity: 1, y: 0 },
+  };
 
   useGSAP(
     () => {
@@ -269,65 +355,63 @@ export default function MMArtLanding() {
     { scope: bentoRef, dependencies: [activeCraft] },
   );
 
+  const CRAFT_KEYS = Object.keys(CRAFTS) as CraftKey[];
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 80);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   return (
-    <div className="w-full bg-[#F5F4F0] text-[#18181B] font-serif antialiased selection:bg-black selection:text-[#F5F4F0] pb-24 md:pb-0">
-      {/* HEADER — Engraving / Brutalist style navbar */}
-      <header className="sticky top-0 z-50 w-full bg-[#F5F4F0] border-b border-black px-4 sm:px-8 py-3">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <BrandLogo />
+    <div className="w-full bg-[#F5F4F0] text-[#18181B] font-serif antialiased selection:bg-black selection:text-[#F5F4F0]">
+      {/* HEADER — fixed, outside hero's overflow-hidden wrapper, shrinks on scroll */}
+      <motion.header
+        initial={{ opacity: 0, y: -16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{
+          duration: prefersReducedMotion ? 0 : 0.6,
+          ease: "easeOut",
+        }}
+        className={`fixed top-0 inset-x-0 z-50 px-6 transition-[padding,background-color] duration-300 ${
+          scrolled
+            ? "py-2 bg-[#F5F4F0]/95 backdrop-blur-sm border-b border-black"
+            : "py-6 bg-transparent"
+        }`}
+      >
+        <motion.nav
+          initial="hidden"
+          animate="visible"
+          variants={navReveal}
+          className={`hidden md:flex items-center justify-center gap-8 font-serif uppercase tracking-widest text-[#18181B] max-w-4xl mx-auto transition-[font-size] duration-300 ${
+            scrolled ? "text-[11px]" : "text-xs"
+          }`}
+        >
+          {NAV_ITEMS.map((item) => (
+            <motion.a
+              key={item.label}
+              href={item.href}
+              variants={navItem}
+              className="hover:underline underline-offset-4 transition-all"
+            >
+              {item.label}
+            </motion.a>
+          ))}
+        </motion.nav>
 
-          <nav className="hidden md:flex items-center gap-8 font-serif text-xs uppercase tracking-widest text-[#18181B]">
-            <a
-              href="#portfolio"
-              className="hover:underline underline-offset-4 transition-all"
-            >
-              Portfolio
-            </a>
-            <a
-              href="#cennik"
-              className="hover:underline underline-offset-4 transition-all"
-            >
-              Cennik
-            </a>
-            <a
-              href="#proces"
-              className="hover:underline underline-offset-4 transition-all"
-            >
-              Proces
-            </a>
-            <a
-              href="#opinie"
-              className="hover:underline underline-offset-4 transition-all"
-            >
-              Opinie
-            </a>
-            <a
-              href="#faq"
-              className="hover:underline underline-offset-4 transition-all"
-            >
-              FAQ
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <a
-              href="#booksy"
-              className="hidden sm:inline-flex items-center gap-2 border border-black px-4 py-1.5 font-mono text-xs uppercase tracking-wider hover:bg-black hover:text-white transition-colors"
-            >
-              <Calendar size={13} />
-              <span>Booksy ↗</span>
-            </a>
-            <button
-              className="md:hidden p-2 border border-black text-[#18181B]"
-              onClick={() => setMenuOpen((o) => !o)}
-            >
-              {menuOpen ? <X size={18} /> : <Menu size={18} />}
-            </button>
-          </div>
+        <div className="md:hidden flex justify-end">
+          <button
+            onClick={() => setMenuOpen((o) => !o)}
+            className="text-[#18181B]"
+            aria-label="Menu"
+          >
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </div>
-      </header>
+      </motion.header>
 
-      {/* MOBILE MENU */}
+      {/* MOBILE MENU — offset matches header's current (shrunk or full) height */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
@@ -335,16 +419,18 @@ export default function MMArtLanding() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
-            className="fixed inset-x-0 top-[57px] z-40 md:hidden bg-[#F5F4F0] border-b border-black p-6 flex flex-col gap-4 font-mono text-xs uppercase tracking-widest"
+            className={`fixed inset-x-0 z-40 md:hidden bg-[#F5F4F0] border-b border-black p-6 flex flex-col gap-4 font-mono text-xs uppercase tracking-widest ${
+              scrolled ? "top-12" : "top-[72px]"
+            }`}
           >
-            {["Portfolio", "Cennik", "Proces", "Opinie", "FAQ"].map((item) => (
+            {NAV_ITEMS.map((item) => (
               <a
-                key={item}
-                href={`#${item.toLowerCase()}`}
+                key={item.label}
+                href={item.href}
                 onClick={() => setMenuOpen(false)}
                 className="py-2 border-b border-black/10"
               >
-                {item}
+                {item.label}
               </a>
             ))}
             <a
@@ -358,82 +444,155 @@ export default function MMArtLanding() {
         )}
       </AnimatePresence>
 
-      {/* HERO SECTION — Classic Monochromatic Engraving Aesthetic */}
-      <section className="relative w-full min-h-[85vh] flex flex-col justify-between overflow-hidden bg-[#F5F4F0] text-[#18181B] px-6 py-8 border-b border-black">
-        {/* HERO CENTER CONTENT */}
-        <div className="relative w-full max-w-6xl mx-auto flex-1 flex items-center justify-center my-6 min-h-[450px]">
-          {/* Левая гравюра — Ангел */}
-          <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1/3 max-w-[320px] pointer-events-none opacity-90 hidden sm:block">
-            <img
-              src="/angel.png"
-              alt="Angel Graphic"
-              className="w-full h-auto object-contain grayscale contrast-150 mix-blend-multiply"
+      {/* HERO WRAPPER — background spans just the hero content now (no header inside) */}
+      <div
+        id="hero"
+        className="relative w-full overflow-hidden bg-[#F5F4F0] border-b border-black"
+      >
+        {/* BACKGROUND */}
+        <div className="absolute inset-0 pointer-events-none opacity-95 z-0 overflow-hidden">
+          <div className="relative w-full h-full">
+            <Image
+              src="/final2.png"
+              alt="Angel Figures Graphic"
+              fill
+              className="object-contain object-center mix-blend-multiply scale-[2.35] sm:scale-100"
+              priority
             />
-          </div>
-
-          {/* Правая гравюра — Лис */}
-          <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1/3 max-w-[320px] pointer-events-none opacity-90 hidden sm:block">
-            <img
-              src="/fox1.png"
-              alt="Fox Graphic"
-              className="w-full h-auto object-contain grayscale contrast-150 mix-blend-multiply"
-            />
-          </div>
-
-          {/* Центральный заголовок */}
-          <div className="relative z-10 text-center max-w-md px-4">
-            <div className="text-[#DC2626] font-serif text-2xl mb-1 flex justify-center">
-              ✦
-            </div>
-
-            <h1 className="font-display text-5xl sm:text-7xl font-extrabold tracking-wider uppercase text-[#18181B] mb-1">
-              TATTOO
-            </h1>
-            <p className="font-serif italic text-xs tracking-widest text-[#18181B]/70 uppercase mb-6">
-              Studio Plewiska
-            </p>
-
-            {/* CRAFT SWITCHER */}
-            <div className="inline-flex border border-black p-0.5 bg-[#F5F4F0] mb-6">
-              {(
-                Object.entries(CRAFTS) as [
-                  CraftKey,
-                  (typeof CRAFTS)[CraftKey],
-                ][]
-              ).map(([key, c]) => {
-                const active = key === activeCraft;
-                return (
-                  <button
-                    key={key}
-                    onClick={() => setActiveCraft(key)}
-                    className={`px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${
-                      active
-                        ? "bg-black text-white"
-                        : "text-black hover:bg-black/5"
-                    }`}
-                  >
-                    {c.label}
-                  </button>
-                );
-              })}
-            </div>
           </div>
         </div>
 
-        {/* HERO BOTTOM DESCRIPTION & RED CTA */}
-        <div className="w-full max-w-5xl mx-auto z-20 space-y-6">
-          <div className="flex justify-end">
-            <p className="max-w-md text-xs sm:text-sm font-serif leading-relaxed text-right text-[#18181B]/80 italic">
-              {craft.heroSub}
-            </p>
-          </div>
-
-          <a
-            href="#booksy"
-            className="block w-full py-3.5 border border-[#DC2626] text-[#DC2626] font-mono text-xs uppercase tracking-widest text-center hover:bg-[#DC2626] hover:text-white transition-colors duration-200"
+        {/* HERO SECTION — pt-24 replaces the space the in-flow header used to take */}
+        <section className="relative w-full min-h-[85vh] flex flex-col justify-between px-6 pt-24 pb-8">
+          <motion.div
+            initial="hidden"
+            animate="visible"
+            variants={heroReveal}
+            className="relative z-10 w-full max-w-6xl mx-auto flex-1 flex items-center justify-center my-6 min-h-[450px]"
           >
-            Zapisz się na Booksy
-          </a>
+            <div className="text-center max-w-md px-4">
+              <motion.div variants={heroItem}>
+                <MMMark className="h-8 w-auto text-[#DC2626] mx-auto mb-2" />
+              </motion.div>
+
+              <motion.div variants={heroItem}>
+                <GlitchHeading
+                  text="TATTOO"
+                  className="font-display text-5xl sm:text-8xl font-bold tracking-wider uppercase text-[#18181B] mb-1"
+                />
+              </motion.div>
+
+              <motion.p
+                variants={heroItem}
+                className="font-serif italic text-xs tracking-widest text-[#18181B]/70 uppercase mb-6"
+              >
+                Studio Plewiska
+              </motion.p>
+
+              <motion.div
+                variants={heroItem}
+                className="relative inline-flex border border-black bg-[#F5F4F0] mb-6 p-0.5 overflow-hidden"
+              >
+                <motion.div
+                  className="absolute inset-y-0.5 left-0.5 bg-black"
+                  style={{ width: "7rem" }}
+                  animate={{ x: activeCraft === "tattoo" ? 0 : "7rem" }}
+                  transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                />
+                {CRAFT_KEYS.map((key) => {
+                  const c = CRAFTS[key];
+                  const active = key === activeCraft;
+                  return (
+                    <button
+                      key={key}
+                      onClick={() => setActiveCraft(key)}
+                      className={`relative z-10 w-28 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors duration-200 ${
+                        active ? "text-white" : "text-black hover:bg-black/5"
+                      }`}
+                    >
+                      {c.label}
+                    </button>
+                  );
+                })}
+              </motion.div>
+            </div>
+          </motion.div>
+
+          {/* HERO BOTTOM DESCRIPTION & RED CTA */}
+          <motion.div
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.6,
+              delay: prefersReducedMotion ? 0 : 0.9,
+              ease: "easeOut",
+            }}
+            className="relative z-10 w-full max-w-5xl mx-auto space-y-6"
+          >
+            <div className="flex justify-end">
+              <p className="max-w-md min-h-[4.5rem] sm:min-h-0 bg-[#F5F4F0]/90 backdrop-blur-sm px-4 py-3 border-l-2 border-[#DC2626] text-xs sm:text-sm font-serif leading-relaxed text-right text-[#18181B] italic shadow-sm">
+                {craft.heroSub}
+              </p>
+            </div>
+
+            <Link
+              href="#booksy"
+              className="group relative block w-full py-3.5 border border-[#DC2626] overflow-hidden text-center"
+            >
+              <span className="absolute inset-0 bg-[#DC2626] origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300 ease-out" />
+              <span className="relative z-10 font-mono text-xs uppercase tracking-widest text-[#DC2626] group-hover:text-white transition-colors duration-300">
+                Zapisz się na Booksy
+              </span>
+            </Link>
+          </motion.div>
+        </section>
+      </div>
+      {/* O STUDIO / OWNER SECTION */}
+      <section
+        id="o-studio"
+        className="px-6 md:px-10 py-16 border-b border-black"
+      >
+        <div className="max-w-4xl mx-auto">
+          <Reveal>
+            <span className="font-mono text-[10px] uppercase tracking-widest text-[#18181B]/60 block mb-1">
+              Poznaj Twórcę
+            </span>
+            <h2 className="font-serif text-3xl md:text-4xl font-bold uppercase mb-10">
+              O Studio
+            </h2>
+          </Reveal>
+
+          <div className="grid md:grid-cols-[280px_1fr] gap-8 items-start">
+            <Reveal>
+              <div className="aspect-[3/4] border border-black bg-white flex items-center justify-center font-mono text-xs uppercase tracking-widest text-[#18181B]/40">
+                [zdjęcie właściciela]
+              </div>
+            </Reveal>
+
+            <Reveal delay={0.1} className="space-y-4">
+              <div>
+                <h3 className="font-serif font-bold text-xl uppercase mb-1">
+                  [Imię i Nazwisko]
+                </h3>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-[#18181B]/60">
+                  Właściciel · Tatuator · PMU Artist
+                </p>
+              </div>
+
+              <p className="font-serif text-sm leading-relaxed text-[#18181B]/80">
+                [Krótka historia — od kiedy tworzysz, jakie masz doświadczenie,
+                co Cię wyróżnia. To studio to jednoosobowy warsztat, więc każdy
+                projekt wykonujesz osobiście, od pierwszej konsultacji po
+                finalny efekt.]
+              </p>
+
+              <ul className="font-mono text-xs text-[#18181B]/70 space-y-1.5 pt-2 border-t border-black/10">
+                <li>[X] lat doświadczenia</li>
+                <li>[Certyfikaty / szkolenia]</li>
+                <li>Pracownia w Plewiskach</li>
+              </ul>
+            </Reveal>
+          </div>
         </div>
       </section>
 
@@ -444,7 +603,7 @@ export default function MMArtLanding() {
         className="px-6 md:px-10 py-16 border-b border-black"
       >
         <div className="max-w-5xl mx-auto">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+          <Reveal className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
             <div>
               <span className="font-mono text-[10px] uppercase tracking-widest text-[#18181B]/60 block mb-1">
                 Wybrane Realizacje
@@ -456,13 +615,15 @@ export default function MMArtLanding() {
             <span className="font-mono text-xs uppercase tracking-widest text-[#18181B]/50">
               [ 2026 Collection ]
             </span>
-          </div>
+          </Reveal>
 
           {activeCraft === "tattoo" ? (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {BENTO_TATTOOS.map((item) => (
-                <div
+                <motion.div
                   key={item.id}
+                  whileHover={prefersReducedMotion ? undefined : { y: -4 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
                   className="bento-card relative aspect-[3/4] border border-black bg-white p-4 flex flex-col justify-between group hover:bg-black hover:text-white transition-colors duration-200"
                 >
                   <span className="font-mono text-[10px] uppercase tracking-widest opacity-60">
@@ -476,7 +637,7 @@ export default function MMArtLanding() {
                       {item.tag}
                     </p>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </div>
           ) : (
@@ -495,31 +656,32 @@ export default function MMArtLanding() {
         className="px-6 md:px-10 py-16 border-b border-black bg-black/[0.02]"
       >
         <div className="max-w-4xl mx-auto">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-[#18181B]/60 block mb-1">
-            Transparentność
-          </span>
-          <h2 className="font-serif text-3xl md:text-4xl font-bold uppercase mb-10">
-            Orientacyjny Cennik
-          </h2>
+          <Reveal>
+            <span className="font-mono text-[10px] uppercase tracking-widest text-[#18181B]/60 block mb-1">
+              Transparentność
+            </span>
+            <h2 className="font-serif text-3xl md:text-4xl font-bold uppercase mb-10">
+              Orientacyjny Cennik
+            </h2>
+          </Reveal>
 
           <div className="grid md:grid-cols-3 gap-6">
-            {craft.pricing.map((item) => (
-              <div
-                key={item.name}
-                className="p-6 bg-white border border-black flex flex-col justify-between"
-              >
-                <div>
-                  <h3 className="font-serif font-bold text-base uppercase mb-2">
-                    {item.name}
-                  </h3>
-                  <p className="font-mono text-xs text-[#18181B]/60 mb-6">
-                    {item.note}
-                  </p>
+            {craft.pricing.map((item, i) => (
+              <Reveal key={item.name} delay={i * 0.1}>
+                <div className="h-full p-6 bg-white border border-black flex flex-col justify-between">
+                  <div>
+                    <h3 className="font-serif font-bold text-base uppercase mb-2">
+                      {item.name}
+                    </h3>
+                    <p className="font-mono text-xs text-[#18181B]/60 mb-6">
+                      {item.note}
+                    </p>
+                  </div>
+                  <div className="pt-4 border-t border-black/10 font-mono text-lg font-bold text-[#DC2626]">
+                    {item.price}
+                  </div>
                 </div>
-                <div className="pt-4 border-t border-black/10 font-mono text-lg font-bold text-[#DC2626]">
-                  {item.price}
-                </div>
-              </div>
+              </Reveal>
             ))}
           </div>
           <p className="font-mono text-[10px] text-[#18181B]/60 mt-6 text-center uppercase tracking-wider">
@@ -535,31 +697,32 @@ export default function MMArtLanding() {
         className="px-6 md:px-10 py-16 border-b border-black"
       >
         <div className="max-w-4xl mx-auto">
-          <span className="font-mono text-[10px] uppercase tracking-widest text-[#18181B]/60 block mb-1">
-            Krok po kroku
-          </span>
-          <h2 className="font-serif text-3xl md:text-4xl font-bold uppercase mb-12">
-            Jak Wygląda Wizyta?
-          </h2>
+          <Reveal>
+            <span className="font-mono text-[10px] uppercase tracking-widest text-[#18181B]/60 block mb-1">
+              Krok po kroku
+            </span>
+            <h2 className="font-serif text-3xl md:text-4xl font-bold uppercase mb-12">
+              Jak Wygląda Wizyta?
+            </h2>
+          </Reveal>
 
           <div className="grid md:grid-cols-2 gap-6">
             {craft.process.map(([title, desc], i) => (
-              <div
-                key={title}
-                className="flex gap-4 p-5 bg-white border border-black"
-              >
-                <span className="font-mono text-xs font-bold border border-black px-2.5 py-1 h-fit bg-[#F5F4F0]">
-                  0{i + 1}
-                </span>
-                <div>
-                  <h3 className="font-serif font-bold mb-1 text-sm uppercase">
-                    {title}
-                  </h3>
-                  <p className="font-serif text-xs text-[#18181B]/80 leading-relaxed">
-                    {desc}
-                  </p>
+              <Reveal key={title} delay={i * 0.08}>
+                <div className="flex gap-4 p-5 bg-white border border-black">
+                  <span className="font-mono text-xs font-bold border border-black px-2.5 py-1 h-fit bg-[#F5F4F0]">
+                    0{i + 1}
+                  </span>
+                  <div>
+                    <h3 className="font-serif font-bold mb-1 text-sm uppercase">
+                      {title}
+                    </h3>
+                    <p className="font-serif text-xs text-[#18181B]/80 leading-relaxed">
+                      {desc}
+                    </p>
+                  </div>
                 </div>
-              </div>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -571,7 +734,7 @@ export default function MMArtLanding() {
         className="px-6 md:px-10 py-16 border-b border-black bg-black/[0.02]"
       >
         <div className="max-w-4xl mx-auto">
-          <div className="flex items-center justify-between mb-10">
+          <Reveal className="flex items-center justify-between mb-10">
             <div>
               <span className="font-mono text-[10px] uppercase tracking-widest text-[#18181B]/60 block mb-1">
                 Opinie Klientów
@@ -584,100 +747,167 @@ export default function MMArtLanding() {
               <Star size={12} className="fill-[#DC2626] text-[#DC2626]" />
               <span className="font-bold">[ocena]</span>
             </div>
-          </div>
+          </Reveal>
 
           <div className="grid md:grid-cols-3 gap-6">
             {REVIEWS.map((rev, i) => (
-              <div
-                key={i}
-                className="p-6 bg-white border border-black flex flex-col justify-between"
-              >
-                <p className="font-serif text-xs italic text-[#18181B]/80 mb-6">
-                  &ldquo;{rev.text}&rdquo;
-                </p>
-                <div>
-                  <div className="flex gap-1 mb-2">
-                    {[...Array(rev.rating)].map((_, j) => (
-                      <Star
-                        key={j}
-                        size={12}
-                        className="fill-[#DC2626] text-[#DC2626]"
-                      />
-                    ))}
+              <Reveal key={i} delay={i * 0.1}>
+                <div className="h-full p-6 bg-white border border-black flex flex-col justify-between">
+                  <p className="font-serif text-xs italic text-[#18181B]/80 mb-6">
+                    &ldquo;{rev.text}&rdquo;
+                  </p>
+                  <div>
+                    <div className="flex gap-1 mb-2">
+                      {[...Array(rev.rating)].map((_, j) => (
+                        <Star
+                          key={j}
+                          size={12}
+                          className="fill-[#DC2626] text-[#DC2626]"
+                        />
+                      ))}
+                    </div>
+                    <p className="font-serif font-bold text-xs uppercase">
+                      {rev.name}
+                    </p>
+                    <p className="font-mono text-[10px] text-[#18181B]/50 uppercase">
+                      {rev.service}
+                    </p>
                   </div>
-                  <p className="font-serif font-bold text-xs uppercase">
-                    {rev.name}
-                  </p>
-                  <p className="font-mono text-[10px] text-[#18181B]/50 uppercase">
-                    {rev.service}
-                  </p>
                 </div>
-              </div>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
+      {/* KONTAKT SECTION */}
+      <section
+        id="kontakt"
+        className="px-6 md:px-10 py-16 border-b border-black bg-black/[0.02]"
+      >
+        <div className="max-w-4xl mx-auto">
+          <Reveal>
+            <span className="font-mono text-[10px] uppercase tracking-widest text-[#18181B]/60 block mb-1">
+              Umów się lub zapytaj
+            </span>
+            <h2 className="font-serif text-3xl md:text-4xl font-bold uppercase mb-10">
+              Kontakt
+            </h2>
+          </Reveal>
 
-      {/* FAQ SECTION */}
-      <section id="faq" className="px-6 md:px-10 py-16 border-b border-black">
-        <div className="max-w-4xl flex flex-col justify-center gap-3 m-auto">
-          {FAQ_ITEMS.map((item) => {
-            const isOpen = openFaq === item.id;
-            return (
-              <div
-                key={item.id}
-                className="bg-white border border-black overflow-hidden"
-              >
-                <button
-                  onClick={() => setOpenFaq(isOpen ? null : item.id)}
-                  className="w-full flex items-center justify-between p-4 text-left font-serif font-bold text-sm gap-4 cursor-pointer uppercase"
-                >
-                  <span>{item.q}</span>
-                  <div className="p-1 border border-black bg-[#F5F4F0] text-[#18181B] shrink-0">
-                    {isOpen ? <Minus size={14} /> : <Plus size={14} />}
-                  </div>
-                </button>
-                <div
-                  className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-                    isOpen
-                      ? "grid-rows-[1fr] opacity-100"
-                      : "grid-rows-[0fr] opacity-0"
-                  }`}
-                >
-                  <div className="overflow-hidden">
-                    <p className="px-4 pb-4 font-serif text-xs text-[#18181B]/80 leading-relaxed border-t border-black/10 pt-3">
-                      {item.a}
+          <div className="grid md:grid-cols-2 gap-6">
+            <Reveal>
+              <div className="h-full p-6 bg-white border border-black space-y-4">
+                <div className="flex items-start gap-3">
+                  <MapPin
+                    size={16}
+                    className="shrink-0 text-[#DC2626] mt-0.5"
+                  />
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-[#18181B]/60 mb-1">
+                      Adres
+                    </p>
+                    <p className="font-serif text-sm">
+                      [ul. Przykładowa 1], <br />
+                      Plewiska
                     </p>
                   </div>
                 </div>
+
+                <div className="flex items-start gap-3 pt-4 border-t border-black/10">
+                  <Calendar
+                    size={16}
+                    className="shrink-0 text-[#DC2626] mt-0.5"
+                  />
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-[#18181B]/60 mb-1">
+                      Telefon
+                    </p>
+                    <a
+                      href="tel:+48000000000"
+                      className="font-serif text-sm hover:underline"
+                    >
+                      [+48 000 000 000]
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 pt-4 border-t border-black/10">
+                  <Wand2 size={16} className="shrink-0 text-[#DC2626] mt-0.5" />
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-[#18181B]/60 mb-1">
+                      E-mail
+                    </p>
+                    <a
+                      href="mailto:kontakt@example.com"
+                      className="font-serif text-sm hover:underline"
+                    >
+                      [kontakt@mmart.pl]
+                    </a>
+                  </div>
+                </div>
               </div>
+            </Reveal>
+
+            <Reveal delay={0.1}>
+              <a
+                href="#booksy"
+                className="h-full min-h-[220px] p-6 bg-black text-white border border-black flex flex-col items-center justify-center text-center gap-4 hover:bg-[#DC2626] transition-colors duration-200"
+              >
+                <Calendar size={28} />
+                <div>
+                  <p className="font-serif font-bold text-lg uppercase mb-1">
+                    Zarezerwuj online
+                  </p>
+                  <p className="font-mono text-xs uppercase tracking-widest opacity-80">
+                    Sprawdź wolne terminy na Booksy
+                  </p>
+                </div>
+              </a>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+      {/* FAQ SECTION */}
+      <section id="faq" className="px-6 md:px-10 py-16 border-b border-black">
+        <div className="max-w-4xl flex flex-col justify-center gap-3 m-auto">
+          {FAQ_ITEMS.map((item, i) => {
+            const isOpen = openFaq === item.id;
+            return (
+              <Reveal key={item.id} delay={i * 0.06}>
+                <div className="bg-white border border-black overflow-hidden">
+                  <button
+                    onClick={() => setOpenFaq(isOpen ? null : item.id)}
+                    className="w-full flex items-center justify-between p-4 text-left font-serif font-bold text-sm gap-4 cursor-pointer uppercase"
+                  >
+                    <span>{item.q}</span>
+                    <div className="p-1 border border-black bg-[#F5F4F0] text-[#18181B] shrink-0">
+                      {isOpen ? <Minus size={14} /> : <Plus size={14} />}
+                    </div>
+                  </button>
+                  <div
+                    className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+                      isOpen
+                        ? "grid-rows-[1fr] opacity-100"
+                        : "grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <p className="px-4 pb-4 font-serif text-xs text-[#18181B]/80 leading-relaxed border-t border-black/10 pt-3">
+                        {item.a}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </Reveal>
             );
           })}
         </div>
       </section>
-
-      {/* STICKY MOBILE CTA */}
-      <div className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-[#F5F4F0] border-t border-black p-3">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="font-serif font-bold text-xs uppercase">
-              {craft.label}
-            </p>
-            <p className="font-mono text-[9px] text-[#18181B]/60 uppercase">
-              Wolne terminy Booksy
-            </p>
-          </div>
-          <a
-            href="#booksy"
-            className="px-4 py-2 border border-[#DC2626] bg-[#DC2626] text-white font-mono text-xs uppercase tracking-wider"
-          >
-            Zarezerwuj
-          </a>
-        </div>
-      </div>
-
       {/* FOOTER */}
-      <footer className="w-full bg-[#18181B] text-[#F5F4F0] pt-16 pb-24 md:pb-16 px-6 md:px-10 font-serif border-t border-black">
+      <footer
+        id="footer"
+        className="w-full bg-[#18181B] text-[#F5F4F0] pt-16 pb-24 md:pb-16 px-6 md:px-10 font-serif border-t border-black"
+      >
         <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10 pb-12 border-b border-white/10">
           <div className="md:col-span-1">
             <div className="flex items-center gap-2 mb-4">
